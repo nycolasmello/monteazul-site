@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Monte Azul RP — Em Desenvolvimento</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-glow: #00b4ff;
+      --blue-mid: #0077cc;
+      --blue-dark: #003a6e;
+      --bg: #050c15;
+      --white: #e8f4ff;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Rajdhani', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── Stars ── */
+    #stars-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Radial glow behind everything ── */
+    .bg-glow {
+      position: fixed; inset: 0; z-index: 1;
+      background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(0,100,200,.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Grid floor ── */
+    .grid-floor {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 42vh;
+      z-index: 2;
+      background:
+        linear-gradient(transparent 0%, rgba(0,100,200,.07) 100%),
+        repeating-linear-gradient(90deg, rgba(0,180,255,.08) 0px, rgba(0,180,255,.08) 1px, transparent 1px, transparent 60px),
+        repeating-linear-gradient(0deg,  rgba(0,180,255,.08) 0px, rgba(0,180,255,.08) 1px, transparent 1px, transparent 60px);
+      transform: perspective(600px) rotateX(55deg);
+      transform-origin: bottom center;
+      pointer-events: none;
+    }
+    .grid-floor::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, var(--bg) 0%, transparent 50%);
+    }
+
+    /* ── Main wrapper ── */
+    .stage {
+      position: relative; z-index: 10;
+      width: 100%; height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0;
+    }
+
+    /* ── Logo ── */
+    .logo-wrap {
+      position: relative;
+      animation: floatY 4s ease-in-out infinite;
+    }
+    .logo-wrap img {
+      width: clamp(160px, 22vw, 280px);
+      filter: drop-shadow(0 0 18px rgba(0,180,255,.8)) drop-shadow(0 0 40px rgba(0,100,200,.5));
+    }
+    /* pulse ring */
+    .logo-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -20px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,180,255,.3);
+      animation: pulseRing 3s ease-out infinite;
+    }
+    .logo-wrap::after {
+      content: '';
+      position: absolute;
+      inset: -40px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,180,255,.15);
+      animation: pulseRing 3s ease-out infinite .8s;
+    }
+
+    /* ── City name ── */
+    .city-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #ffffff 20%, var(--blue-glow) 60%, #ffffff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(0,180,255,.6));
+      margin-top: 2rem;
+      opacity: 0;
+      animation: slideUp .8s ease forwards .4s;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      display: flex; align-items: center; gap: 14px;
+      margin-top: .6rem;
+      opacity: 0;
+      animation: slideUp .8s ease forwards .7s;
+    }
+    .divider span { display: block; height: 1px; width: clamp(40px,8vw,100px); background: linear-gradient(90deg, transparent, var(--blue-glow)); }
+    .divider span:last-child { transform: scaleX(-1); }
+    .divider em {
+      font-style: normal;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: .85rem;
+      letter-spacing: .35em;
+      color: var(--blue-glow);
+      text-transform: uppercase;
+    }
+
+    /* ── Status badge ── */
+    .status-badge {
+      margin-top: 2.6rem;
+      display: flex; align-items: center; gap: 12px;
+      border: 1px solid rgba(0,180,255,.25);
+      border-radius: 4px;
+      padding: 10px 24px;
+      background: rgba(0,100,200,.08);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      animation: slideUp .8s ease forwards 1s;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--blue-glow);
+      box-shadow: 0 0 8px var(--blue-glow);
+      animation: blink 1.4s ease-in-out infinite;
+    }
+    .status-badge p {
+      font-size: clamp(.9rem, 2.2vw, 1.15rem);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--white);
+      font-weight: 600;
+    }
+
+    /* ── Sub-message ── */
+    .sub {
+      margin-top: 1.4rem;
+      font-size: clamp(.75rem, 1.6vw, .95rem);
+      letter-spacing: .25em;
+      color: rgba(180,220,255,.45);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: slideUp .8s ease forwards 1.3s;
+    }
+
+    /* ── Scanline overlay ── */
+    .scanlines {
+      position: fixed; inset: 0; z-index: 20;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,.04) 3px, rgba(0,0,0,.04) 4px
+      );
+      pointer-events: none;
+    }
+
+    /* ── Animations ── */
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-12px); }
+    }
+    @keyframes pulseRing {
+      0%   { transform: scale(.9); opacity: .7; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes blink {
+      0%,100% { opacity: 1; }
+      50%      { opacity: .2; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div class="bg-glow"></div>
+<div class="grid-floor"></div>
+<div class="scanlines"></div>
+
+<div class="stage">
+  <div class="logo-wrap">
+    <img src="logo-removebg-preview.png" alt="Monte Azul RP Logo"/>
+  </div>
+
+  <h1 class="city-title">Monte Azul RP</h1>
+
+  <div class="divider">
+    <span></span>
+    <em>Roleplay</em>
+    <span></span>
+  </div>
+
+  <div class="status-badge">
+    <div class="dot"></div>
+    <p>Cidade em Desenvolvimento &nbsp;·&nbsp; Site em Manutenção</p>
+  </div>
+
+  <p class="sub">Estamos preparando algo incrível — em breve</p>
+</div>
+
+<script>
+  /* ── Particle stars ── */
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function initStars(n = 180) {
+    stars = Array.from({length: n}, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.4 + .3,
+      alpha: Math.random(),
+      speed: Math.random() * .3 + .05,
+      twinkle: Math.random() * .02 + .005,
+      dir: Math.random() > .5 ? 1 : -1,
+    }));
+  }
+
+  function drawStars() {
+    ctx.clearRect(0, 0, W, H);
+    stars.forEach(s => {
+      s.alpha += s.twinkle * s.dir;
+      if (s.alpha >= 1 || s.alpha <= 0) s.dir *= -1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(180,220,255,${s.alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+
+  resize();
+  initStars();
+  drawStars();
+  window.addEventListener('resize', () => { resize(); initStars(); });
+</script>
+</body>
+</html>
